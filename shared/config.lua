@@ -22,17 +22,25 @@ Config.Settings = {
         -- Low-pass cutoff in Hz for a sound directly behind the camera, so behind sounds duller
         -- than ahead; false turns the rear muffling off
         rearLowpass = 4000,
-        -- Sounds behind walls and buildings come through quieter and muffled. Sounds played with an
-        -- occlusionIgnore key pass through the entities clients register under it with SetOcclusionIgnore
+        -- Sounds behind walls and buildings come through quieter and muffled. Sounds pass through the entity they
+        -- play on and everything attached to it, and sounds played with an occlusionIgnore key also pass through
+        -- the entities clients register under it with SetOcclusionIgnore
         occlusion = {
             enabled = true,
-            -- Volume multiplier while occluded
+            -- Volume multiplier for a sound fully behind a wall
             volume = 0.6,
-            -- Low-pass cutoff in Hz while occluded, lower is more muffled
+            -- Low-pass cutoff in Hz for a sound fully behind a wall, lower is more muffled
             lowpass = 1000,
-            -- Sounds inside a building are always muffled for players outside it, and the other way round,
-            -- also through windows and open doors
-            interiors = true,
+            -- Sounds inside buildings travel room to room through doorways and windows, and out through the
+            -- building's doors and windows, instead of straight through its walls. false muffles a sound in
+            -- another building fully, and treats every room of the same building as one
+            portals = true,
+            -- How much of a wall's muffling each opening on the way adds, from 0.0 for none to 1.0 for a full wall
+            openPortal = 0.2,
+            -- The same for a shut door or window
+            shutPortal = 0.7,
+            -- The same for a sound that comes around a corner or over a low wall
+            corner = 0.6,
         },
         -- While inside a closed vehicle, sounds from outside it come through quieter and muffled.
         -- Replaces the wall check, and sounds from anyone seated in the same vehicle stay clear.

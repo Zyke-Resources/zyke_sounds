@@ -114,62 +114,6 @@ local function getSoundSourcePosition(soundData)
     return GetEntityCoords(entity), entity
 end
 
--- Rays per check at most, one plus each ignored entity it may pass through
-local maxOcclusionRays = 4
-
--- Only world geometry counts, so the vehicle or ped carrying the sound never muffles it.
--- Ignored entities cost another ray only when one is actually in the way, carrying on from where it was hit
----@param from vector3
----@param to vector3
----@param entity? integer
----@param ignored? table<integer, true> @ Entities this sound passes through
----@return boolean occluded
-local function isSoundOccluded(from, to, entity, ignored)
-    to = vector3(to.x, to.y, to.z + 0.3)
-    local direction = norm(to - from)
-    local skip = entity or 0
-
-    for _ = 1, maxOcclusionRays do
-        local handle = StartExpensiveSynchronousShapeTestLosProbe(from.x, from.y, from.z, to.x, to.y, to.z, 1, skip, 7)
-        local _, hit, hitPos, _, hitEntity = GetShapeTestResult(handle)
-        if (hit ~= 1) then return false end
-        if (hitEntity ~= entity and not (ignored and ignored[hitEntity])) then return true end
-
-        -- The probe skips one entity, so the next one starts past this hit instead of at the camera
-        skip = hitEntity
-        from = hitPos + direction * 0.01
-    end
-
-    -- Everything hit so far was ignored
-    return false
-end
-
----@param soundData SoundDataWithLocation | SoundDataWithEntity
----@param entity? integer
----@return integer interior @ 0 outdoors
-local function getSoundInterior(soundData, entity)
-    if (entity) then return GetInteriorFromEntity(entity) end
-
-    -- A location sound stays where it is, so its interior is looked up once it is known
-    if (not soundData.interior or soundData.interior == 0) then
-        soundData.interior = GetInteriorAtCoords(soundData.location.x, soundData.location.y, soundData.location.z)
-    end
-
-    return soundData.interior
-end
-
--- A sound inside a building is muffled for a listener outside it and the other way round, whatever the wall
--- check says: its ray sees through windows and open doorways, which made the same sound flip between clear and muffled
----@param soundData SoundDataWithLocation | SoundDataWithEntity
----@param entity? integer
----@param ped integer
----@return boolean isSeparated
-local function isInOtherInterior(soundData, entity, ped)
-    if (occlusionSettings.interiors ~= true) then return false end
-
-    return getSoundInterior(soundData, entity) ~= GetInteriorFromEntity(ped)
-end
-
 -- Vehicle classes without a cabin: motorcycles, cycles and boats
 local openVehicleClasses = {[8] = true, [13] = true, [14] = true}
 
@@ -193,8 +137,36 @@ local function isInsideVehicle(entity, vehicle)
     return GetVehiclePedIsIn(entity, false) == vehicle
 end
 
--- Direction from the camera to the sound in Web Audio's listener space (+X right, +Y up, -Z ahead),
--- plus how muffled it is. nil keeps the sound centred, as for sounds on the player's own ped.
+-- How much quieter the longer way round makes a sound, on top of the straight-line falloff it already has
+---@param soundData SoundDataWithLocation | SoundDataWithEntity
+---@param straight number @ Metres in a straight line
+---@param length number @ Metres along the way the sound comes
+---@return number
+local function getDetourScale(soundData, straight, length)
+    local maxDistance = tonumber(soundData.maxDistance) or 0
+    if (maxDistance <= 0 or length <= straight) then return 1.0 end
+
+    local straightFalloff = 1.0 - straight / maxDistance
+    if (straightFalloff <= 0.0) then return 0.0 end
+
+    return math.max(0.0, 1.0 - length / maxDistance) / straightFalloff
+end
+
+---@param muffle {volume?: number, lowpass?: number}
+---@param amount number @ 0.0 clear to 1.0 fully muffled
+---@return number gain
+---@return number? lowpass @ Nil when untouched
+local function getMuffle(muffle, amount)
+    if (amount <= 0.0) then return 1.0, nil end
+
+    local volume = math.max(0.0, math.min(1.0, tonumber(muffle.volume) or 0.6))
+    local lowpass = math.max(100.0, tonumber(muffle.lowpass) or 1000.0)
+
+    return 1.0 - (1.0 - volume) * amount, openLowpass * (lowpass / openLowpass) ^ amount
+end
+
+-- Direction from the camera to where the sound is heard from in Web Audio's listener space (+X right, +Y up,
+-- -Z ahead), plus how muffled it is. nil keeps the sound centred, as for sounds on the player's own ped.
 -- Left/right panning can not tell ahead from behind, so sounds behind are muffled like a head shadow
 ---@param soundData SoundDataWithLocation | SoundDataWithEntity
 ---@param volume number
@@ -210,50 +182,59 @@ local function getSoundSpatial(soundData, volume)
     local sharesVehicle = vehicle ~= 0 and isInsideVehicle(entity, vehicle)
 
     local camPos = GetFinalRenderedCamCoord()
-    local offset = sourcePos - camPos
-    local distance = #offset
+    local distance = #(sourcePos - camPos)
     if (distance < 0.5) then return nil end
+
+    local gain, lowpass, heardFrom = 1.0, nil, sourcePos
+
+    -- Inside a vehicle the cabin muffles everything outside it evenly, so the rays are skipped.
+    -- Sounds within the same vehicle skip them too, as they would hit the vehicle itself
+    if (vehicle ~= 0 and not sharesVehicle and vehicleSettings.enabled == true and isVehicleClosed(vehicle)) then
+        gain, lowpass = getMuffle(vehicleSettings, 1.0)
+    elseif (not sharesVehicle and occlusionSettings.enabled == true and volume > 0.0) then
+        -- Silent sounds skip the rays, they are the only costly part
+        local ignore = soundData.occlusionIgnore and Cache.occlusionIgnores[soundData.occlusionIgnore]
+        local occlusion = GetSoundOcclusion(soundData, camPos, sourcePos, entity, ped, ignore and ignore.entities)
+        local wallGain, wallLowpass = getMuffle(occlusionSettings, 1.0)
+        gain, lowpass = getMuffle(occlusionSettings, occlusion.amount)
+
+        if (occlusion.via) then
+            gain *= getDetourScale(soundData, distance, occlusion.length or distance)
+
+            -- The long way round can end up quieter than straight through the wall
+            if (gain < wallGain) then
+                gain, lowpass = wallGain, wallLowpass
+            else
+                heardFrom = occlusion.via
+            end
+        end
+    end
+
+    local offset = heardFrom - camPos
+    if (#offset < 0.1) then offset = sourcePos - camPos end
 
     local camRot = GetFinalRenderedCamRot(2)
     local pitch, yaw = math.rad(camRot.x), math.rad(camRot.z)
     local forward = vector3(-math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), math.sin(pitch))
     local right = vector3(math.cos(yaw), math.sin(yaw), 0.0)
     local up = vector3(right.y * forward.z - right.z * forward.y, right.z * forward.x - right.x * forward.z, right.x * forward.y - right.y * forward.x)
-    local direction = offset / distance
+    local direction = norm(offset)
 
     ---@type NUISpatialData
     local spatial = {
         x = dot(direction, right),
         y = dot(direction, up),
         z = -dot(direction, forward),
-        gain = 1.0,
+        gain = gain,
+        lowpass = lowpass,
     }
 
     local rearLowpass = tonumber(spatialSettings.rearLowpass)
     if (rearLowpass and spatial.z > 0.0) then
         -- Eases from open straight to the side down to rearLowpass directly behind
-        spatial.lowpass = openLowpass * (math.max(100.0, rearLowpass) / openLowpass) ^ spatial.z
-    end
+        local rear = openLowpass * (math.max(100.0, rearLowpass) / openLowpass) ^ spatial.z
 
-    -- Inside a vehicle the cabin muffles everything outside it evenly, so the ray is skipped.
-    -- Sounds within the same vehicle skip the ray too, as it would hit the vehicle itself
-    local muffle
-    local ignore = soundData.occlusionIgnore and Cache.occlusionIgnores[soundData.occlusionIgnore]
-    if (vehicle ~= 0 and not sharesVehicle and vehicleSettings.enabled == true and isVehicleClosed(vehicle)) then
-        muffle = vehicleSettings
-    elseif (
-        not sharesVehicle
-        and occlusionSettings.enabled == true
-        and volume > 0.0
-        and (isInOtherInterior(soundData, entity, ped) or isSoundOccluded(camPos, sourcePos, entity, ignore and ignore.entities))
-    ) then
-        -- Silent sounds skip the ray, it is the only costly part
-        muffle = occlusionSettings
-    end
-
-    if (muffle) then
-        spatial.gain = math.max(0.0, math.min(1.0, tonumber(muffle.volume) or 0.6))
-        spatial.lowpass = math.min(spatial.lowpass or openLowpass, math.max(100.0, tonumber(muffle.lowpass) or 1000.0))
+        spatial.lowpass = math.min(spatial.lowpass or openLowpass, rear)
     end
 
     return spatial

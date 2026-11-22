@@ -28,6 +28,8 @@ shared_scripts {
 
 client_scripts {
     "client/main.lua",
+    "client/portals.lua",
+    "client/occlusion.lua",
     "client/functions.lua",
     "client/eventhandler.lua",
     "client/menu.lua",

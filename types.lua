@@ -16,6 +16,7 @@
 ---@field stateBagName? string
 ---@field missingEntitySince? integer
 ---@field occlusionIgnore? string @ Key of the client-registered entities this sound is not muffled by
+---@field occlusion? SoundOcclusion @ Last measured on the client
 
 ---@class SoundDataWithLocation
 ---@field soundId string
@@ -24,7 +25,7 @@
 ---@field maxVolume number
 ---@field maxDistance number
 ---@field location vector3
----@field interior? integer @ Interior the sound is in, looked up on the client, 0 outdoors
+---@field place? {interior: integer, room?: integer, checkedAt: integer} @ Room the sound is in, looked up on the client
 ---@field looped boolean @ NUI playback loop state
 ---@field playCount? integer @ If not looping, you can decide how many times the audio will play
 ---@field invoker string @ Script that invoked the sound
@@ -32,6 +33,7 @@
 ---@field offsetMs integer
 ---@field reportEvents? boolean
 ---@field occlusionIgnore? string @ Key of the client-registered entities this sound is not muffled by
+---@field occlusion? SoundOcclusion @ Last measured on the client
 
 ---@class NUISpatialData
 ---@field x number @ Direction to the sound in listener space, +X right
