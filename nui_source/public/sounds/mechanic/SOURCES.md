@@ -32,3 +32,33 @@ levelled by their peak, since a loudness reading needs 0.4 s. The targets follow
 | `belt_slap` | 0.90 s | -22 LUFS | A snapped belt slapping, then flailing to a stop | [Slap_Rubber 4_Raw](https://freesound.org/people/CAT-FOX_ALEX/sounds/880538/) and [Rubber, movement, flapping](https://freesound.org/people/Oldome/sounds/853532/) | CAT-FOX_ALEX, Oldome | the slap, then four rubber flaps (2.36 s) fading out |
 | `tensioner_clack` | 0.53 s | -21 LUFS | A spring-loaded tensioner arm snapping back | [Snap stapler close](https://freesound.org/people/redpanda69/sounds/686185/) | redpanda69 | 0.20 s, 0.8 speed for a heavier arm |
 | `pin_click` | 0.23 s | peak -6 dB | A small steel pin pushed home | [Metal click](https://freesound.org/people/alexdarek/sounds/698136/) | alexdarek | 0.05 s |
+
+## Breakdown sounds (M3)
+
+Cut, mixed and encoded as above (mono, 48 kHz, Vorbis at about 86 kb/s), the same loudness rules. Every recording
+is CC0 1.0, its licence checked on its own page on 2026-11-23. `charger_beep` and the tones of `alt_whine` and
+`pump_whir` are our own synthesis (no source); the bearing texture under those two is a CC0 recording. The two loops
+are exactly 1.5 s; each tone and wobble in them repeats a whole number of times in 1.5 s and the bearing texture
+cross-fades its end into its start (equal power, 0.4 s), so they repeat without a click. "Speed" plays the cut
+faster or slower, pitch and length together.
+
+The code calls each clip by the spec's name; the file is `mechanic/<file>`:
+
+| Spec name | File | Length | Level | What it is | Source | Author | Edit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `altWhine` | `alt_whine.ogg` | 1.50 s, loop | -22 LUFS | A worn alternator bearing whining | own synthesis: a 1.6 kHz tone with its 2nd and 3rd harmonics, a 4 Hz roughness and a ±6 Hz drift, over [Spinning bearing.wav](https://freesound.org/people/cribbler/sounds/376517/) | cribbler | texture 0.5 s, band 1.2 to 6 kHz, -13 dB under the tone |
+| `pumpWhir` | `pump_whir.ogg` | 1.50 s, loop | -23 LUFS | A worn water pump bearing whirring | own synthesis: a 640 Hz tone with a 24 Hz shaft beat, over the same bearing recording | cribbler | texture 1.0 s, 0.5 speed, band 250 Hz to 2.5 kHz |
+| `bearingGrind` | `bearing_grind.ogg` | 0.76 s | -22 LUFS | A worn pulley spun or rocked by hand, grinding and stopping short | [Old skateboard bearing spinning](https://freesound.org/people/13GPanska_Lakota_Jan/sounds/378356/) | 13GPanska_Lakota_Jan | 0.07 s, 0.85 speed for a bigger pulley, high-passed at 120 Hz |
+| `starterGrind` | `starter_grind.ogg` | 0.82 s | -18 LUFS | A starter pinion grinding on the flywheel ring, twice | [1983 Volvo 245 starter engagement failure + successful start](https://freesound.org/people/nissse/sounds/322974/) | nissse | the two failed engagements (20.71 s and 22.33 s) joined, high-passed at 90 Hz |
+| `connectorClick` | `connector_click.ogg` | 0.21 s | peak -4 dB | A plastic plug latch clicking home | [electric plug point clicking sound](https://freesound.org/people/kehaziman/sounds/730447/) | kehaziman | 3.43 s, one click |
+| `fuelHiss` | `fuel_hiss.ogg` | 1.65 s | -24 LUFS | Fuel hissing out of the rail's test valve into a rag, dying away | [air_throw_random_broken_valve.wav](https://freesound.org/people/typeoo/sounds/521500/) | typeoo | 1.2 s, band 300 Hz to 4.5 kHz (the rag muffles it), held 0.35 s then fading out |
+| `fuelSpray` | `fuel_spray.ogg` | 0.61 s | -23 LUFS | A fine fuel mist bursting from the rail's cups | [Perfume Cologne Spray](https://freesound.org/people/haus.the.child/sounds/828923/) and [grotelue_valve-edit.wav](https://freesound.org/people/stib/sounds/494918/) (stib's edit of [Valve.MP3](https://freesound.org/people/Grotelue/sounds/96935/), CC0 too) | haus.the.child, stib, Grotelue | the atomiser burst at 2.27 s over the valve's hiss (0.60 s, -9 dB, low-passed at 9 kHz, fading out) |
+| `sprayCan` | `spray_can.ogg` | 1.50 s | -23 LUFS | One burst of a cleaner aerosol | [spray can.wav](https://freesound.org/people/Kiyoshiakira/sounds/436774/) (a wood cleaner can) | Kiyoshiakira | 0.09 s, the whole burst, high-passed at 250 Hz |
+| `plateSnap` | `plate_snap.ogg` | 0.16 s | peak -4 dB | The throttle plate snapping shut on its spring | [metal plastic wood latch small spring hits resonate mechanism.flac](https://freesound.org/people/kyles/sounds/637680/) | kyles | 52.25 s, one hit and its short ring |
+| `throttleGrind` | `throttle_grind.ogg` | 0.65 s | -21 LUFS | The throttle motor's gears grinding as the plate is forced | [Stripped Gears in VAV Box](https://freesound.org/people/itickets/sounds/490919/) (an HVAC actuator's stripped plastic gears) | itickets | 2.30 s, high-passed at 150 Hz |
+| `chargerBeep` | `charger_beep.ogg` | 0.37 s | -22 LUFS | A battery charger's piezo two-tone, low then high | own synthesis: 2.0 kHz for 0.11 s, then 2.7 kHz for 0.15 s, half square, low-passed at 9 kHz | none | |
+| `wireCreak` | `wire_creak.ogg` | 0.47 s | peak -5 dB | A stiff harness wire creaking as it bends | [Creaking leather.wav](https://freesound.org/people/guitargeorge-2/sounds/611460/) (a bike bag on its frame, "good for a cable creaking sound") | guitargeorge-2 | 4.27 s, band 180 Hz to 7 kHz |
+| `oringSqueak` | `oring_squeak.ogg` | 0.18 s | -23 LUFS | An injector's O-ring squeaking in its bore | [Rubber_Squeak_Type_02_192_Mono.wav](https://freesound.org/people/Sonicquinn/sounds/528420/) (a wet rubber sandal) | Sonicquinn | 4.66 s, one squeak at 1.5 speed for a small ring, high-passed at 200 Hz |
+
+Reused from the first table, not added again: `spark`, `relay_click` (`relayClick`), `battery_thud` (`batteryThud`),
+`nut_clink` (`nutClink`). `crack` is the game's own sound (`Config.Sounds.crack`), not a file here.
