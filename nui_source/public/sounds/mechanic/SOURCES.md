@@ -96,3 +96,20 @@ The code calls each clip by the spec's name; the file is `mechanic/<file>`:
 | `wheelKnock` | `wheel_knock.ogg` | 0.22 s | peak -4 dB | A loose wheel knocking as it turns, once | One dull hollow metal knock; the code repeats it | `hit - metallic - deep hollow thunk.wav` and `clonk1.aiff` | Anthousai, Jetrod | the thunk shortened to 0.26 s, low-passed at 2 kHz; the clank under it at -9 dB, low-passed at 2.5 kHz |
 
 Reused, not added again: `nut_clink` (`nutClink`) from the first table, and the ratchet's clicks (`laptop/screw_ratchet.ogg`).
+
+## Engine oil sounds (C7)
+
+Cut, mixed and encoded as above (mono, 48 kHz, Vorbis at about 86 kb/s), loops levelled by integrated loudness over
+three passes under a -3 dBTP ceiling. Both recordings are CC0 1.0, their licences checked on their own pages on
+2026-11-23. Each loop is exactly 1.5 s: the cut was sped so a whole number of its engine's cycles fills 1.5 s (the
+cycle measured from the recording's own envelope), and its last 0.3 s cross-fades into its start (equal power), so it
+repeats without a click (seam level within 1.3 dB of the rest of the clip at 14 kHz and up). "Sharpened" is an
+expander that lifts each tick or knock out of the engine's bed. Judged by waveform only so far; a person judges them
+by ear in game.
+
+The code calls each clip by the spec's name; the file is `mechanic/<file>`:
+
+| Spec name | File | Length | Level | What it is | Listen for | Source | Author | Edit |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `oilTick` | `oil_tick.ogg` | 1.50 s, loop | -22 LUFS | An engine low on oil: the valve train ticking at idle | Quick light metal ticks round 4 kHz, an uneven run that repeats about 7 times a second, no engine drone | [car engine under bonnet.wav](https://freesound.org/people/greatsoundstube/sounds/628539/) | greatsoundstube | 200.0 s, band 2.5 to 9 kHz, 0.93 speed (5 cam cycles per loop), sharpened |
+| `oilKnock` | `oil_knock.ogg` | 1.50 s, loop | -22 LUFS | An engine run dry: a rod bearing knocking at idle | A hard hollow knock 13 to 14 times a second with every other one stronger, the low drone cut | [engine-knock.aif](https://freesound.org/people/jlstaples/sounds/535073/) | jlstaples | 6.0 s, band 350 Hz to 5 kHz, 1.054 speed (10 half-beats per loop), sharpened lightly |
