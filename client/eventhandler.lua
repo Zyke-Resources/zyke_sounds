@@ -223,6 +223,7 @@ local function handleActiveEntitySounds(bagName, payloads)
                         invoker = payload.invoker,
                         iteration = payload.iteration,
                         offsetMs = tonumber(payload.offsetMs) or 0,
+                        durationMs = tonumber(payload.durationMs),
                         reportEvents = ownerServerId == nil or ownerServerId == GetPlayerServerId(PlayerId()),
                         stateBagManaged = true,
                         stateBagName = bagName,
@@ -275,7 +276,7 @@ end)
 
 ---@param resource string
 AddEventHandler("onClientResourceStart", function(resource)
-    if (resource ~= GetCurrentResourceName()) then return end
+    if (resource ~= ResName) then return end
 
     -- Requests a fresh snapshot after this resource restarts.
     CreateThread(function()

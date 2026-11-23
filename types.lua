@@ -10,6 +10,7 @@
 ---@field invoker string @ Script that invoked the sound
 ---@field iteration integer
 ---@field offsetMs integer
+---@field durationMs? integer @ Length of the selected file, measured by the server
 ---@field reportEvents? boolean
 ---@field ownerServerId? integer
 ---@field stateBagManaged? boolean
@@ -31,6 +32,7 @@
 ---@field invoker string @ Script that invoked the sound
 ---@field iteration integer
 ---@field offsetMs integer
+---@field durationMs? integer @ Length of the selected file, measured by the server
 ---@field reportEvents? boolean
 ---@field occlusionIgnore? string @ Key of the client-registered entities this sound is not muffled by
 ---@field occlusion? SoundOcclusion @ Last measured on the client
@@ -50,6 +52,7 @@
 ---@field looped? boolean @ Native audio loop state
 ---@field iteration? integer @ Server-selected playback iteration
 ---@field offsetMs? integer @ Current offset for late join and bucket sync
+---@field durationMs? integer @ Length of the selected file, measured by the server
 ---@field reportEvents? boolean @ Whether NUI should forward metadata/end events to the server
 
 ---@class NUISoundEventData
@@ -84,6 +87,7 @@
 ---@field invoker string
 ---@field iteration integer
 ---@field offsetMs integer
+---@field durationMs? integer @ Length of the selected file, measured by the server
 ---@field ownerServerId? integer
 ---@field stateBagManaged? boolean
 ---@field occlusionIgnore? string

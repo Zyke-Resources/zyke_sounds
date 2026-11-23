@@ -22,7 +22,7 @@ Cache = {
     -- Points back to the emit statebag slot so StopSound(soundId) can clear/cancel the payload before its TTL expires.
     stateBagOneShots = {},
 
-    -- Client-reported audio durations keyed by selected sound file.
+    -- Audio durations keyed by selected sound file, measured from the file on start or reported by a client.
     -- Used to schedule non-looped endings and calculate offsets for late receivers.
     soundDurations = {}
 }
@@ -41,6 +41,10 @@ local loadedSounds = {}
 local soundNameAliases = {}
 local ambiguousSoundNames = {}
 local resolveSoundName
+
+-- Milliseconds, measured by server/sound_scanner.js
+---@type table<string, integer>
+local measuredSoundDurations = {}
 
 ---@return string
 function GetDefaultSoundId()
@@ -307,6 +311,7 @@ local function getClientSoundData(soundData)
         invoker = soundData.invoker,
         iteration = soundData.iteration,
         offsetMs = offsetMs,
+        durationMs = durationMs,
         ownerServerId = tonumber(soundData.playerId),
         reportEvents = false,
         occlusionIgnore = soundData.occlusionIgnore
@@ -540,6 +545,8 @@ local function cacheSoundDuration(soundName, durationMs)
         return
     end
 
+    if (measuredSoundDurations[soundName]) then return end
+
     local cachedDurationMs = Cache.soundDurations[soundName]
     if (cachedDurationMs and math.abs(cachedDurationMs - durationMs) > durationToleranceMs) then return end
 
@@ -765,7 +772,7 @@ local function tryEmitStateBagEntitySound(options)
         expiresAt = startedAt + math.ceil(ttlMs / 1000),
         ttlMs = ttlMs,
         ownerServerId = playerId or tonumber(options.playerId),
-        invoker = GetInvokingResource() or GetCurrentResourceName(),
+        invoker = GetInvokingResource() or ResName,
         occlusionIgnore = type(options.occlusionIgnore) == "string" and options.occlusionIgnore or nil
     }, true)
 
@@ -832,7 +839,7 @@ local function registerSound(options)
         routingBucket = options.routingBucket or 0,
         global = options.global == true,
         occlusionIgnore = type(options.occlusionIgnore) == "string" and options.occlusionIgnore or nil,
-        invoker = GetInvokingResource() or GetCurrentResourceName(),
+        invoker = GetInvokingResource() or ResName,
         iteration = 0,
         startedAt = 0
     }
@@ -1289,7 +1296,7 @@ local loadedSoundNames = {}
 ---@param soundName string
 ---@return boolean
 local function doesResourceSoundExist(soundName)
-    return LoadResourceFile(GetCurrentResourceName(), "nui/sounds/" .. soundName) ~= nil
+    return LoadResourceFile(ResName, "nui/sounds/" .. soundName) ~= nil
 end
 
 ---@param soundName string
@@ -1326,7 +1333,7 @@ local function loadDiscoveredSounds()
     -- The scanner runs in JS because it has reliable recursive filesystem APIs
     -- Users only need to add sounds under nui/sounds and restart the resource
     local loaded, discoveredSounds = pcall(function()
-        return exports[GetCurrentResourceName()]:GetDiscoveredSounds()
+        return exports[ResName]:GetDiscoveredSounds()
     end)
 
     if (not loaded or type(discoveredSounds) ~= "table") then
@@ -1335,6 +1342,13 @@ local function loadDiscoveredSounds()
 
     for i = 1, #discoveredSounds do
         registerLoadedSound(discoveredSounds[i])
+    end
+
+    local discoveredDurations = exports[ResName]:GetDiscoveredSoundDurations()
+
+    for soundName, durationMs in pairs(discoveredDurations) do
+        measuredSoundDurations[soundName] = durationMs
+        Cache.soundDurations[soundName] = durationMs
     end
 
     return true, nil

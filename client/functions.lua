@@ -280,6 +280,7 @@ function PlaySoundData(soundData)
         looped = soundData.looped == true,
         iteration = soundData.iteration,
         offsetMs = soundData.offsetMs or 0,
+        durationMs = soundData.durationMs,
         reportEvents = soundData.reportEvents == true
     }
 

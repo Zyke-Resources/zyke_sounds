@@ -28,6 +28,7 @@ interface SoundData {
 	looped?: boolean;
 	iteration?: number;
 	offsetMs?: number;
+	durationMs?: number;
 	reportEvents?: boolean;
 }
 
@@ -232,7 +233,9 @@ Funcs.PlaySound = (soundData: SoundData) => {
 	let hasSentMetadata = false;
 	let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
+	// The server reads the length from the file; the element's duration is unknown until it has played to the end
 	const getDurationMs = () => {
+		if (soundData.durationMs && soundData.durationMs > 0) return soundData.durationMs;
 		if (!Number.isFinite(audio.duration) || audio.duration <= 0) return 0;
 
 		return Math.floor(audio.duration * 1000);
