@@ -168,7 +168,7 @@ const setEntryVolume = (entry: AudioEntry, volume: number, immediate = false) =>
 };
 
 const releaseWhenEnded = (entry: AudioEntry) => {
-	entry.audio.addEventListener("ended", () => releaseNodes(entry), { once: true });
+	entry.audio.addEventListener("ended", () => disposeEntry(entry), { once: true });
 };
 
 const getSoundUrl = (soundName: string) => {
@@ -198,12 +198,21 @@ const unregisterAudioEvents = (audio: HTMLAudioElement) => {
 	audio.onerror = null;
 };
 
+// An element holds a browser media player until it is unloaded or collected, and CEF refuses new ones at its cap
+const disposeEntry = (entry: AudioEntry) => {
+	const audio = entry.audio;
+
+	unregisterAudioEvents(audio);
+	audio.pause();
+	releaseNodes(entry);
+	audio.removeAttribute("src");
+	audio.load();
+};
+
 Funcs.PlaySound = (soundData: SoundData) => {
 	const existingEntry = audios[soundData.soundId];
 	if (existingEntry) {
-		existingEntry.audio.pause();
-		unregisterAudioEvents(existingEntry.audio);
-		releaseNodes(existingEntry);
+		disposeEntry(existingEntry);
 		delete audios[soundData.soundId];
 	}
 
@@ -253,8 +262,7 @@ Funcs.PlaySound = (soundData: SoundData) => {
 		if (!entry || entry.iteration !== iteration) return;
 
 		clearFallbackTimer();
-		unregisterAudioEvents(audio);
-		releaseNodes(entry);
+		disposeEntry(entry);
 		delete audios[soundData.soundId];
 	};
 
@@ -328,6 +336,9 @@ Funcs.PlaySound = (soundData: SoundData) => {
 		}
 
 		audio.play().catch((err) => {
+			// A stop or replacement unloads the element, which rejects its pending play
+			if (audios[soundData.soundId]?.audio !== audio) return;
+
 			console.error("Failed to play sound:", err);
 			sendEnded(true);
 		});
@@ -389,9 +400,7 @@ Funcs.StopSound = ({
 
 		// If not fading the audio, stop it, delete the id and return
 		if (fade == 0) {
-			audio.pause();
-			unregisterAudioEvents(audio);
-			releaseNodes(entry);
+			disposeEntry(entry);
 			delete audios[soundId];
 			return;
 		}
@@ -410,10 +419,7 @@ Funcs.StopSound = ({
 			level.setValueAtTime(level.value, now);
 			level.linearRampToValueAtTime(0, now + fade / 1000);
 
-			setTimeout(() => {
-				audio.pause();
-				releaseNodes(entry);
-			}, fade);
+			setTimeout(() => disposeEntry(entry), fade);
 
 			return;
 		}
@@ -428,8 +434,7 @@ Funcs.StopSound = ({
 		const fadeInterval = setInterval(() => {
 			if (currStep >= steps) {
 				clearInterval(fadeInterval);
-				audio.pause();
-				releaseNodes(entry);
+				disposeEntry(entry);
 				return;
 			}
 
@@ -443,14 +448,9 @@ Funcs.StopSound = ({
 			audio.volume = newVolume;
 		}, interval);
 	} else {
-		audio.addEventListener("canplay", () => {
-			if (audios[soundId]) {
-				audios[soundId].audio.pause();
-				unregisterAudioEvents(audios[soundId].audio);
-				releaseNodes(audios[soundId]);
-				delete audios[soundId];
-			}
-		});
+		// Nothing is audible yet, so it stops at once whatever the fade
+		disposeEntry(entry);
+		delete audios[soundId];
 	}
 };
 
