@@ -135,13 +135,25 @@ function scanDirectory(directory) {
 
 	for (const entry of entries) {
 		const fullPath = path.join(directory, entry.name);
+		let isDirectory = entry.isDirectory();
+		let isFile = entry.isFile();
 
-		if (entry.isDirectory()) {
+		if (entry.isSymbolicLink()) {
+			try {
+				const stat = fs.statSync(fullPath);
+				isDirectory = stat.isDirectory();
+				isFile = stat.isFile();
+			} catch (err) {
+				continue;
+			}
+		}
+
+		if (isDirectory) {
 			scanDirectory(fullPath);
 			continue;
 		}
 
-		if (!entry.isFile()) continue;
+		if (!isFile) continue;
 
 		const extension = path.extname(entry.name).toLowerCase();
 		if (!validExtensions.has(extension)) continue;
